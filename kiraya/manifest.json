@@ -1,6 +1,6 @@
 {
-  "name": "DAYS COUNT - किराया हिसाब",
-  "short_name": "DAYS COUNT",
+  "name": "ZainHub - किराया हिसाब",
+  "short_name": "ZainHub",
   "lang": "hi",
   "id": "/Zain-counter-/kiraya/",
   "start_url": "./index.html",

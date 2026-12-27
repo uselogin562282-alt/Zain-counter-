@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DAYS COUNT</title>
+<title>ZainHub</title>
 <meta name="theme-color" content="#146c3c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="DAYS COUNT">
+<meta name="apple-mobile-web-app-title" content="ZainHub">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -23,6 +23,10 @@ label{display:block;font-weight:700;margin:14px 0 6px}
 input{display:block;width:100%;min-width:0;height:62px;font:inherit;font-size:1.3rem;color:var(--text);background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px 14px;-webkit-appearance:none;appearance:none;text-align:left}
 input::-webkit-date-and-time-value{text-align:left}
 input:focus{outline:3px solid var(--g);outline-offset:1px}
+fieldset{border:0;min-width:0;margin-top:14px}legend{font-weight:700;margin-bottom:6px}
+.date{display:grid;grid-template-columns:1fr 1.5fr 1.2fr;gap:8px}
+select{width:100%;min-width:0;height:62px;font:inherit;font-size:1.15rem;color:var(--text);background:#fff;border:2px solid var(--line);border-radius:14px;padding:0 6px;text-align:center;text-align-last:center}
+select:focus{outline:3px solid var(--g);outline-offset:1px}
 .result{background:var(--soft);border:2px solid var(--g);border-radius:16px;padding:16px;margin-top:20px}
 .total{text-align:center;padding-bottom:10px}
 .total strong{display:block;font-size:clamp(2.2rem,12vw,3.4rem);color:var(--g);line-height:1.2;overflow-wrap:anywhere}
@@ -36,12 +40,18 @@ button{width:100%;min-height:58px;font:inherit;font-weight:700;border-radius:14p
 </style>
 </head>
 <body>
-<header><h1>DAYS COUNT</h1><p>सामान किराया हिसाब</p></header>
+<header><h1>ZainHub</h1><p>DAYS COUNT · सामान किराया हिसाब</p></header>
 <main>
-<label for="out">1. सामान ले जाने की तारीख</label>
-<input type="date" id="out" min="2000-01-01" max="2099-12-31">
-<label for="back">2. सामान वापस आने की तारीख</label>
-<input type="date" id="back" min="2000-01-01" max="2099-12-31">
+<fieldset><legend>1. सामान ले जाने की तारीख</legend><div class="date">
+<select id="outD" aria-label="1. सामान ले जाने की तारीख: दिन"><option value="">दिन</option></select>
+<select id="outM" aria-label="1. सामान ले जाने की तारीख: महीना"><option value="">महीना</option></select>
+<select id="outY" aria-label="1. सामान ले जाने की तारीख: साल"><option value="">साल</option></select>
+</div></fieldset>
+<fieldset><legend>2. सामान वापस आने की तारीख</legend><div class="date">
+<select id="backD" aria-label="2. सामान वापस आने की तारीख: दिन"><option value="">दिन</option></select>
+<select id="backM" aria-label="2. सामान वापस आने की तारीख: महीना"><option value="">महीना</option></select>
+<select id="backY" aria-label="2. सामान वापस आने की तारीख: साल"><option value="">साल</option></select>
+</div></fieldset>
 <label for="rate">3. एक पीस का प्रतिदिन किराया (₹)</label>
 <input type="text" id="rate" inputmode="decimal" autocomplete="off" placeholder="जैसे 1">
 <label for="qty">4. कुल कितने पीस सामान गए</label>
@@ -83,10 +93,19 @@ function ymd(a, b){
 // Hindi keypads can type Devanagari digits; a comma may be typed as a separator
 const plain = s => s.replace(/[०-९]/g, c => c.charCodeAt(0) - 2406).replace(/[,\s]/g, "");
 const num = n => n.toLocaleString("en-IN", {maximumFractionDigits:2});
+const MONTHS = ["जनवरी","फ़रवरी","मार्च","अप्रैल","मई","जून","जुलाई","अगस्त","सितंबर","अक्टूबर","नवंबर","दिसंबर"];
+const two = n => String(n).padStart(2,"0");
+for (const p of ["out","back"]) {
+  for (let d = 1; d <= 31; d++) $(p+"D").add(new Option(d, two(d)));
+  MONTHS.forEach((name,i) => $(p+"M").add(new Option(name, two(i+1))));
+  for (let y = 2020; y <= 2040; y++) $(p+"Y").add(new Option(y, y));
+}
+const picked = p => { const d = $(p+"D").value, m = $(p+"M").value, y = $(p+"Y").value; return d && m && y ? y+"-"+m+"-"+d : ""; };
 function calc(){
   for (const id of ["rent","y","m","d","days","time"]) $(id).textContent = "—";
   $("msg").textContent = "";
-  const a = parse($("out").value), b = parse($("back").value);
+  const from = picked("out"), to = picked("back"), a = parse(from), b = parse(to);
+  if ((from && a === null) || (to && b === null)) { $("msg").textContent = "यह तारीख़ कैलेंडर में नहीं है। दिन या महीना बदलें।"; return; }
   if (a === null || b === null) return;
   if (b < a) { $("msg").textContent = "वापसी की तारीख, ले जाने की तारीख से पहले है।"; return; }
   const days = b - a, [y,m,d] = ymd(a,b);
@@ -99,8 +118,9 @@ function calc(){
   if (!/^\d{1,7}$/.test(qs)) { $("msg").textContent = "पीस पूरी संख्या में लिखें, जैसे 50"; return; }
   $("rent").textContent = "₹" + num(Math.round(Number(rs)*100) * days * Number(qs) / 100);
 }
-for (const id of ["out","back","rate","qty"]) for (const ev of ["input","change"]) $(id).addEventListener(ev, calc);
-$("reset").onclick = () => { for (const id of ["out","back","rate","qty"]) $(id).value = ""; calc(); scrollTo(0,0); };
+const IDS = ["outD","outM","outY","backD","backM","backY","rate","qty"];
+for (const id of IDS) for (const ev of ["input","change"]) $(id).addEventListener(ev, calc);
+$("reset").onclick = () => { for (const id of IDS) $(id).value = ""; calc(); scrollTo(0,0); };
 calc();
 if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) $("hint").hidden = true;
 let prompt_ = null;

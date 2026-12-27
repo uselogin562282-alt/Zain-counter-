@@ -1,5 +1,5 @@
 // Change VERSION whenever a file changes. Must not start with "days-count-" (the other app clears those).
-const VERSION = "kiraya-v1";
+const VERSION = "kiraya-v2";
 const FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION)
   .then(c => c.addAll(FILES.map(f => new Request(f, {cache:"reload"})))).then(() => self.skipWaiting())));
