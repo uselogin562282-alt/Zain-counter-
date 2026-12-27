@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DAYS COUNT</title>
+<meta name="description" content="Count days between dates, add or subtract days, and track events. Works offline.">
+<meta name="theme-color" content="#3b3fbf">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Days Count">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:#f3f4fa;--card:#fff;--text:#171933;--muted:#5d6080;--line:#d9dbea;--brand:#3b3fbf;--on:#fff;--accent:#3b3fbf;--danger:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#101122;--card:#1a1c33;--text:#eeefff;--muted:#a7aaca;--line:#32355a;--brand:#5a5fe0;--accent:#a9adff;--danger:#ff8f87}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+header{background:var(--brand);color:var(--on);padding:calc(14px + env(safe-area-inset-top)) 16px 14px;text-align:center}
+h1{font-size:1.25rem;letter-spacing:.12em}
+#today{font-size:.85rem;opacity:.9}
+main{max-width:960px;margin:0 auto;padding:12px max(12px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+section{display:none;gap:12px;grid-template-columns:minmax(0,1fr);align-items:start}
+section.active{display:grid}
+@media (min-width:720px){section.active{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+h2{font-size:1rem;margin-bottom:8px}
+label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
+input,select,button{font:inherit;color:inherit;min-height:48px;border-radius:10px}
+input[type=date],input[type=text],input[type=number],select{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);padding:8px 12px}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;color:var(--text);font-size:.95rem}
+.check input{width:22px;height:22px;min-height:0;accent-color:var(--brand)}
+button{background:var(--card);border:1px solid var(--line);padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button.primary{background:var(--brand);border-color:var(--brand);color:var(--on);font-weight:600}
+button.danger{color:var(--danger)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.row>*{flex:1}
+.big{font-size:clamp(2.6rem,14vw,4.2rem);font-weight:700;color:var(--accent);text-align:center;line-height:1.1;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.big.date{font-size:clamp(1.5rem,7vw,2.2rem)}
+.sub{text-align:center;color:var(--muted)}
+dl{margin-top:12px}
+dl div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+dt{color:var(--muted)}dd{text-align:right;font-weight:600}
+.event{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.event h3{font-size:1rem;overflow-wrap:anywhere}
+.event p{font-size:.85rem;color:var(--muted)}
+.count{font-size:1.9rem;font-weight:700;color:var(--accent);text-align:right;line-height:1.1}
+.count small{display:block;font-size:.75rem;color:var(--muted);font-weight:400}
+.event .row{grid-column:1/-1;margin-top:8px}
+#list{display:grid;gap:12px}
+.note{font-size:.85rem;color:var(--muted);margin-top:8px}
+ol{padding-left:22px}li{margin:4px 0}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px max(6px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+nav button{flex:1;max-width:180px;border:0;background:none;font-size:.85rem;color:var(--muted);padding:6px 2px}
+nav button[aria-selected=true]{color:var(--accent);font-weight:700;background:var(--bg)}
+[hidden]{display:none!important}
+#warn{grid-column:1/-1;color:var(--danger)}
+</style>
+</head>
+<body>
+<header><h1>DAYS COUNT</h1><div id="today"></div></header>
+<main>
+<noscript><p>DAYS COUNT needs JavaScript. Open it in Safari or Chrome.</p></noscript>
+
+<section id="between" class="active">
+  <div class="card">
+    <h2>Days between two dates</h2>
+    <label for="from">Start date</label><input type="date" id="from" min="0001-01-01" max="9999-12-31">
+    <label for="to">End date</label><input type="date" id="to" min="0001-01-01" max="9999-12-31">
+    <label class="check"><input type="checkbox" id="incl"> Count the end date too (+1 day)</label>
+    <div class="row"><button type="button" id="swap">Swap dates</button><button type="button" id="todayBtn">Start = today</button></div>
+  </div>
+  <div class="card" aria-live="polite">
+    <div class="big" id="total">0</div><div class="sub" id="totalLabel">days</div>
+    <dl id="details"></dl>
+  </div>
+</section>
+
+<section id="add">
+  <div class="card">
+    <h2>Add or subtract days</h2>
+    <label for="base">Start date</label><input type="date" id="base" min="0001-01-01" max="9999-12-31">
+    <label for="op">Operation</label><select id="op"><option value="1">Add (after)</option><option value="-1">Subtract (before)</option></select>
+    <label for="amount">How many</label><input type="number" id="amount" inputmode="numeric" min="0" step="1" value="30">
+    <label for="unit">Unit</label><select id="unit"><option value="d">Days</option><option value="w">Weeks</option><option value="m">Months</option><option value="y">Years</option><option value="b">Working days (Mon–Fri)</option></select>
+  </div>
+  <div class="card" aria-live="polite">
+    <p class="sub">Result</p>
+    <div class="big date" id="result">—</div><div class="sub" id="resultSub"></div>
+  </div>
+</section>
+
+<section id="events">
+  <p id="warn" class="card" hidden>This browser is blocking storage, so events will be lost when you close the app.</p>
+  <form class="card" id="form">
+    <h2 id="formTitle">New event</h2>
+    <label for="name">Name</label><input type="text" id="name" maxlength="80" placeholder="e.g. Exam, Birthday, Trip" autocomplete="off" required>
+    <label for="date">Date</label><input type="date" id="date" min="0001-01-01" max="9999-12-31" required>
+    <label class="check"><input type="checkbox" id="yearly"> Repeats every year</label>
+    <div class="row"><button class="primary" type="submit" id="save">Save event</button><button type="button" id="cancel" hidden>Cancel</button></div>
+    <p class="note" id="msg" role="status"></p>
+  </form>
+  <div id="list"></div>
+</section>
+
+<section id="help">
+  <div class="card"><h2>Install on iPhone or iPad</h2>
+    <ol><li>Open the app's web address in <b>Safari</b>.</li><li>Tap <b>Share</b> (it may be inside the <b>•••</b> menu).</li><li>Tap <b>Add to Home Screen</b>.</li><li>Keep <b>Open as Web App</b> on if shown, then tap <b>Add</b>.</li></ol></div>
+  <div class="card"><h2>Install on Android</h2>
+    <ol><li>Open the app's web address in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu.</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b>, then confirm.</li></ol>
+    <div class="row"><button type="button" class="primary" id="install" hidden>Install app now</button></div></div>
+  <div class="card"><h2>Your data</h2>
+    <p>Events are stored only on this device. Nothing is sent anywhere. Clearing browser data or removing the app can delete them, so keep a backup.</p>
+    <p class="note">On iPhone, the Home Screen app keeps its own data, separate from Safari.</p>
+    <div class="row"><button type="button" id="export">Export backup</button><button type="button" id="import">Import backup</button></div>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+    <p class="note" id="dataMsg" role="status"></p></div>
+  <div class="card"><h2>Offline</h2><p id="offline">Checking…</p></div>
+</section>
+</main>
+
+<nav role="tablist">
+  <button type="button" role="tab" data-tab="between" aria-selected="true">Between</button>
+  <button type="button" role="tab" data-tab="add" aria-selected="false">Add / Subtract</button>
+  <button type="button" role="tab" data-tab="events" aria-selected="false">Events</button>
+  <button type="button" role="tab" data-tab="help" aria-selected="false">Install &amp; Data</button>
+</nav>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const DAY = 86400000;
+
+/* ---------- date maths (all in UTC, so daylight saving cannot shift a day) ---------- */
+function make(y, m, d){ const t = new Date(0); t.setUTCFullYear(y, m, d); return t.getTime() / DAY; } // day number
+function parts(n){ const t = new Date(n * DAY); return [t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()]; }
+function parse(s){
+  const x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || "");
+  if (!x) return null;
+  const y = +x[1], m = +x[2] - 1, d = +x[3], n = make(y, m, d), p = parts(n);
+  return y >= 1 && p[0] === y && p[1] === m && p[2] === d ? n : null;
+}
+function iso(n){ const [y,m,d] = parts(n); return String(y).padStart(4,"0") + "-" + String(m+1).padStart(2,"0") + "-" + String(d).padStart(2,"0"); }
+function todayNum(){ const t = new Date(); return make(t.getFullYear(), t.getMonth(), t.getDate()); }
+const weekday = n => new Date(n * DAY).getUTCDay();
+const isWork = n => weekday(n) % 6 !== 0;
+function addMonths(n, k){
+  const [y,m,d] = parts(n);
+  const last = parts(make(y, m + k + 1, 0))[2];
+  return make(y, m + k, Math.min(d, last));
+}
+function ymd(a, b){ // a <= b
+  const p = parts(a), q = parts(b);
+  let months = (q[0]-p[0])*12 + q[1]-p[1];
+  if (addMonths(a, months) > b) months--;
+  return [Math.floor(months/12), months % 12, b - addMonths(a, months)];
+}
+function workdays(a, b){ // Mon-Fri in [a, b)
+  const full = Math.floor((b - a) / 7);
+  let c = full * 5;
+  for (let n = a + full*7; n < b; n++) if (isWork(n)) c++;
+  return c;
+}
+function addWorkdays(n, k, dir){
+  if (k === 0) return n;
+  while (!isWork(n)) n -= dir;           // a weekend start counts from the adjacent weekday
+  n += dir * Math.floor(k / 5) * 7;
+  for (let r = k % 5; r > 0; ) { n += dir; if (isWork(n)) r--; }
+  return n;
+}
+function nextYearly(n, today){
+  if (n >= today) return n;
+  const [y] = parts(n), [ty] = parts(today);
+  let c = addMonths(n, (ty - y) * 12);   // 29 Feb becomes 28 Feb in common years
+  if (c < today) c = addMonths(n, (ty - y + 1) * 12);
+  return c;
+}
+
+const num = n => n.toLocaleString();
+const plural = (n, w) => num(n) + " " + w + (n === 1 ? "" : "s");
+const long = n => new Date(n * DAY).toLocaleDateString(undefined, {weekday:"short", day:"numeric", month:"short", year:"numeric", timeZone:"UTC"});
+
+/* ---------- storage ---------- */
+let storageOK = true;
+function read(key, fallback){
+  try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); }
+  catch(e){ return fallback; }
+}
+function write(key, value){
+  try { localStorage.setItem(key, JSON.stringify(value)); storageOK = true; }
+  catch(e){ storageOK = false; }
+  $("warn").hidden = storageOK;
+}
+function clean(list){
+  if (!Array.isArray(list)) return [];
+  return list.filter(e => e && typeof e.name === "string" && e.name.trim() && parse(e.date) !== null)
+    .map(e => ({ id: String(e.id || newId()), name: e.name.trim().slice(0,80), date: e.date, yearly: !!e.yearly }));
+}
+function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+let events = clean(read("dayscount.events", []));
+let editing = null;
+
+/* ---------- between ---------- */
+function row(k, v){ const d = document.createElement("div"), a = document.createElement("dt"), b = document.createElement("dd"); a.textContent = k; b.textContent = v; d.append(a, b); return d; }
+function renderBetween(){
+  const a = parse($("from").value), b = parse($("to").value), dl = $("details");
+  dl.replaceChildren();
+  if (a === null || b === null) { $("total").textContent = "—"; $("totalLabel").textContent = "Choose both dates"; return; }
+  const incl = $("incl").checked ? 1 : 0, lo = Math.min(a,b), hi = Math.max(a,b) + incl, days = hi - lo;
+  $("total").textContent = num(days);
+  $("totalLabel").textContent = (days === 1 ? "day" : "days") + (b < a ? " (end date is before start date)" : "");
+  const [y,m,d] = ymd(lo, hi), work = workdays(lo, hi);
+  dl.append(
+    row("Years, months, days", plural(y,"year") + ", " + plural(m,"month") + ", " + plural(d,"day")),
+    row("Weeks and days", plural(Math.floor(days/7),"week") + ", " + plural(days%7,"day")),
+    row("Working days (Mon–Fri)", num(work)),
+    row("Weekend days", num(days - work)),
+    row("Hours", num(days*24)));
+  write("dayscount.last", { from: $("from").value, to: $("to").value, incl: !!incl });
+}
+
+/* ---------- add / subtract ---------- */
+function renderAdd(){
+  const base = parse($("base").value), k = Number($("amount").value), dir = +$("op").value, unit = $("unit").value;
+  const fail = msg => { $("result").textContent = "—"; $("resultSub").textContent = msg; };
+  if (base === null) return fail("Choose a start date");
+  if ($("amount").value === "" || !Number.isInteger(k) || k < 0) return fail("Enter a whole number, 0 or more");
+  if (k > 4000000) return fail("That number is too large");
+  const r = unit === "d" ? base + dir*k : unit === "w" ? base + dir*k*7 : unit === "m" ? addMonths(base, dir*k)
+          : unit === "y" ? addMonths(base, dir*k*12) : addWorkdays(base, k, dir);
+  if (!(r >= make(1,0,1) && r <= make(9999,11,31))) return fail("Result is outside years 1–9999");
+  $("result").textContent = long(r);
+  $("resultSub").textContent = plural(Math.abs(r - base), "calendar day") + (dir > 0 ? " after " : " before ") + long(base);
+}
+
+/* ---------- events ---------- */
+function renderEvents(){
+  const today = todayNum(), list = $("list");
+  const items = events.map(e => {
+    const orig = parse(e.date), when = e.yearly ? nextYearly(orig, today) : orig;
+    return { e, when, diff: when - today };
+  }).sort((x,y) => (x.diff < 0) - (y.diff < 0) || Math.abs(x.diff) - Math.abs(y.diff));
+  list.replaceChildren();
+  if (!items.length) { const p = document.createElement("p"); p.className = "card sub"; p.textContent = "No saved events yet."; list.append(p); return; }
+  for (const {e, when, diff} of items) {
+    const c = document.createElement("article"); c.className = "card event";
+    const info = document.createElement("div"), h = document.createElement("h3"), p = document.createElement("p");
+    h.textContent = e.name; p.textContent = long(when) + (e.yearly ? " · yearly" : ""); info.append(h, p);
+    const n = document.createElement("div"); n.className = "count";
+    n.textContent = diff === 0 ? "Today" : num(Math.abs(diff));
+    if (diff !== 0) { const s = document.createElement("small"); s.textContent = (Math.abs(diff) === 1 ? "day " : "days ") + (diff > 0 ? "left" : "ago"); n.append(s); }
+    const r = document.createElement("div"); r.className = "row";
+    const ed = document.createElement("button"); ed.type = "button"; ed.textContent = "Edit"; ed.onclick = () => startEdit(e);
+    const del = document.createElement("button"); del.type = "button"; del.textContent = "Delete"; del.className = "danger";
+    del.onclick = () => {  // two taps to delete
+      if (del.dataset.sure) { events = events.filter(x => x.id !== e.id); if (editing === e.id) resetForm(); persist(); }
+      else { del.dataset.sure = "1"; del.textContent = "Tap again to delete"; setTimeout(() => { delete del.dataset.sure; del.textContent = "Delete"; }, 4000); }
+    };
+    r.append(ed, del); c.append(info, n, r); list.append(c);
+  }
+}
+function persist(){ write("dayscount.events", events); renderEvents(); }
+function resetForm(){ editing = null; $("form").reset(); $("formTitle").textContent = "New event"; $("save").textContent = "Save event"; $("cancel").hidden = true; }
+function startEdit(e){
+  editing = e.id; $("name").value = e.name; $("date").value = e.date; $("yearly").checked = e.yearly;
+  $("formTitle").textContent = "Edit event"; $("save").textContent = "Update event"; $("cancel").hidden = false; $("msg").textContent = "";
+  $("form").scrollIntoView({block:"start"});
+}
+$("form").addEventListener("submit", ev => {
+  ev.preventDefault();
+  const name = $("name").value.trim(), date = $("date").value;
+  if (!name || parse(date) === null) { $("msg").textContent = "Enter a name and a date."; return; }
+  const item = { id: editing || newId(), name, date, yearly: $("yearly").checked };
+  events = editing ? events.map(x => x.id === editing ? item : x) : events.concat(item);
+  resetForm(); $("msg").textContent = "Saved."; persist();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+});
+$("cancel").onclick = () => { resetForm(); $("msg").textContent = ""; };
+
+/* ---------- backup ---------- */
+$("export").onclick = async () => {
+  const text = JSON.stringify({ app: "DAYS COUNT", version: 1, events }, null, 2);
+  const name = "days-count-backup-" + iso(todayNum()) + ".json";
+  try {
+    const f = new File([text], name, {type:"application/json"});
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare && navigator.canShare({files:[f]})) { await navigator.share({files:[f]}); return; }
+  } catch(e){ if (e.name === "AbortError") return; }
+  const url = URL.createObjectURL(new Blob([text], {type:"application/json"}));
+  const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  $("dataMsg").textContent = "Backup file created.";
+};
+$("import").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const f = $("file").files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text()), incoming = clean(data.events);
+    if (!incoming.length) throw new Error("empty");
+    const byId = new Map(events.map(e => [e.id, e]));
+    incoming.forEach(e => byId.set(e.id, e));
+    events = [...byId.values()]; persist();
+    $("dataMsg").textContent = "Imported " + plural(incoming.length, "event") + ".";
+  } catch(e){ $("dataMsg").textContent = "That file has no DAYS COUNT events."; }
+  $("file").value = "";
+};
+
+/* ---------- tabs, start-up, install ---------- */
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.setAttribute("aria-selected", String(x === b)));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("active", s.id === b.dataset.tab));
+  scrollTo(0, 0); refresh();
+});
+let shownDay = null;
+function refresh(){
+  const t = todayNum();
+  if (shownDay !== null && t !== shownDay) { // app left open past midnight
+    for (const id of ["from","base"]) if ($(id).value === iso(shownDay)) $(id).value = iso(t);
+    renderBetween(); renderAdd();
+  }
+  shownDay = t; $("today").textContent = "Today: " + long(t); renderEvents();
+}
+const last = read("dayscount.last", null);
+$("from").value = last && parse(last.from) !== null ? last.from : iso(todayNum());
+$("to").value = last && parse(last.to) !== null ? last.to : iso(make(parts(todayNum())[0] + 1, 0, 1));
+$("incl").checked = !!(last && last.incl);
+$("base").value = iso(todayNum());
+["from","to","incl"].forEach(id => ["input","change"].forEach(t => $(id).addEventListener(t, renderBetween)));
+["base","op","amount","unit"].forEach(id => ["input","change"].forEach(t => $(id).addEventListener(t, renderAdd)));
+$("swap").onclick = () => { const a = $("from").value; $("from").value = $("to").value; $("to").value = a; renderBetween(); };
+$("todayBtn").onclick = () => { $("from").value = iso(todayNum()); renderBetween(); };
+renderBetween(); renderAdd(); refresh();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+addEventListener("pageshow", refresh);
+setInterval(() => { if (todayNum() !== shownDay) refresh(); }, 60000);
+addEventListener("storage", e => { if (e.key === "dayscount.events") { events = clean(read("dayscount.events", [])); renderEvents(); } });
+
+let installPrompt = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; $("install").hidden = false; });
+$("install").onclick = async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; $("install").hidden = true; };
+addEventListener("appinstalled", () => { $("install").hidden = true; });
+
+/*SW-START*/
+if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost","127.0.0.1"].includes(location.hostname))) {
+  navigator.serviceWorker.register("service-worker.js")
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => { $("offline").textContent = "Ready. This app now works without internet."; })
+    .catch(() => { $("offline").textContent = "Offline setup failed. Reload while online."; });
+} else { $("offline").textContent = "Offline install needs the app to be served from an https:// web address."; }
+/*SW-END*/
+</script>
+</body>
+</html>
